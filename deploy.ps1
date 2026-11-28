@@ -37,10 +37,16 @@ try {
         $unrelated = @(Get-ChildItem -LiteralPath $InstallDir -Force | Where-Object { $_.PSIsContainer -or $_.Name -notin @('deploy.cmd', 'deploy.ps1') })
         if ($unrelated.Count) { throw 'Use a dedicated folder containing only deploy.cmd and optionally deploy.ps1, or an existing managed installation.' }
     }
+    $service = Get-CimInstance Win32_Service -Filter "Name='SiteMonitor-8866'"
+    if ($service -and $service.PathName.Trim('"') -ne (Join-Path $InstallDir 'service\SiteMonitorService.exe')) { throw 'An existing service belongs to another directory.' }
     $old = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
     if ($old -and ($old.Actions.Execute -ne (Join-Path $InstallDir 'runtime\python.exe'))) { throw 'An existing monitor task belongs to another directory. No changes made.' }
     $listener = Get-NetTCPConnection -LocalPort 8866 -State Listen -ErrorAction SilentlyContinue
-    if ($listener -and -not $old) { throw 'Port 8866 is already in use. No changes made.' }
+    if ($listener -and -not $old -and -not $service) { throw 'Port 8866 is already in use. No changes made.' }
+    if ($service) {
+        Stop-Service -Name $taskName
+        (Get-Service $taskName).WaitForStatus('Stopped', [TimeSpan]::FromSeconds(45))
+    }
     if ($old) {
         Stop-ScheduledTask -TaskName $taskName
         for ($i=0; $i -lt 30; $i++) {
@@ -53,7 +59,7 @@ try {
     # Secure the target before writing program files or backup data.
     & icacls.exe $InstallDir /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Unable to secure installation directory.' }
-    if ($old) {
+    if ($old -or $service) {
         $backup = Join-Path $InstallDir ('backups\' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
         New-Item -ItemType Directory -Path $backup -Force | Out-Null
         Get-ChildItem -LiteralPath $InstallDir -Force | Where-Object Name -ne 'backups' | Copy-Item -Destination $backup -Recurse -Force
@@ -61,7 +67,11 @@ try {
     }
     Get-ChildItem -LiteralPath $source -Force | Copy-Item -Destination $InstallDir -Recurse -Force
     Set-Content -LiteralPath $marker -Value $tag -Encoding ASCII
-    & (Join-Path $InstallDir 'install.ps1') -TaskName $taskName -NoBrowser:$NoBrowser
+    if ($service) {
+        & (Join-Path $InstallDir 'service.ps1') -Action install -NoBrowser:$NoBrowser
+    } else {
+        & (Join-Path $InstallDir 'install.ps1') -TaskName $taskName -NoBrowser:$NoBrowser
+    }
     Write-Host "Deployment complete: $tag -> $InstallDir" -ForegroundColor Green
 } catch {
     Write-Host $_.Exception.Message -ForegroundColor Red

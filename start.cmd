@@ -1,4 +1,10 @@
 @echo off
+sc.exe query "SiteMonitor-8866" >nul 2>&1
+if not errorlevel 1 (
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0service.ps1" -Action start
+  pause
+  exit /b
+)
 cd /d "%~dp0"
 schtasks /Run /TN "SiteMonitor-8866" >nul 2>&1
 if errorlevel 1 (

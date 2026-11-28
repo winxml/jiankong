@@ -6,6 +6,10 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     throw 'Please right-click install.cmd and choose Run as administrator.'
 }
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+if (Get-Service -Name 'SiteMonitor-8866' -ErrorAction SilentlyContinue) {
+    & (Join-Path $root 'service.ps1') -Action install -NoBrowser:$NoBrowser
+    return
+}
 $python = Join-Path $root 'runtime\python.exe'
 if (-not (Test-Path -LiteralPath $python)) { throw 'Missing runtime. Extract the complete release zip first.' }
 & $python -c 'import flask, waitress, requests, ssl, sqlite3'

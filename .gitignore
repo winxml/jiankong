@@ -18,3 +18,5 @@ tests/qa-data/
 *.p12
 backups/
 .deploy*/
+
+service/*.exe

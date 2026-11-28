@@ -31,6 +31,20 @@
 
 发布新版本：运行自动化测试，按 requirements-lock.txt 安装 Windows CPython 3.13 x64 依赖到 vendor，运行 `python scripts/build.py`，然后将 ZIP、manifest.json、deploy.cmd、deploy.ps1 上传到新的 GitHub Release。部署脚本只使用已发布版本，未发布的源码提交不会自动进入生产。
 
+## Windows 系统服务与开机自启
+
+默认部署已通过计划任务实现开机自动运行，无需登录 Windows。若希望在“服务”管理器中管理监控：
+
+1. 首次部署或运行 deploy.cmd 更新到包含服务脚本的版本。
+2. 在安装目录双击 `install-service.cmd`，同意管理员授权。
+3. 脚本注册 `SiteMonitor-8866` 服务（显示名称 `Site Monitor (8866)`），以 LocalSystem 运行，设置为自动（延迟启动），立即启动并检查后台页面。异常退出后 60 秒自动重启。
+
+服务安装成功后原计划任务会停用，避免重复运行；站点、管理员密码和通知配置不变。服务器重启后服务自动运行，不需再次点击脚本或登录桌面。若当前程序是手动启动的，需先停止手动进程，再安装服务。
+
+`start.cmd` / `stop.cmd` 自动识别服务模式。`uninstall-service.cmd` 移除服务但保留程序和数据，不自动启用原计划任务；需恢复任务模式时再运行 `install.cmd`。`uninstall-task.cmd` 仅移除计划任务，不移除服务。后续运行 `deploy.cmd` 更新仍保留服务模式，并备份旧程序和本机数据。
+
+服务封装使用 [WinSW 2.12.0](https://github.com/winsw/winsw/releases/tag/v2.12.0)，x64 可执行文件随发布包提供，无需另装 .NET。许可见 service/LICENSE.txt。运行日志位于 data 目录，自动轮转。
+
 ## 螺丝帽短信
 
 使用官方单条短信接口 `https://sms-api.luosimao.com/v1/send.json`，HTTP Basic Auth 用户名固定为 `api`，密码为后台填写的完整 API Key；POST 表单提交 `mobile` 和 `message`。密钥使用与 SMTP 密码相同的 Windows DPAPI 加密方式，不回显。

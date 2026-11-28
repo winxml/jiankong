@@ -1,0 +1,17 @@
+<service>
+  <id>SiteMonitor-8866</id>
+  <name>Site Monitor (8866)</name>
+  <description>Website monitoring with automatic startup and failure recovery.</description>
+  <executable>%BASE%\..\runtime\python.exe</executable>
+  <arguments>"%BASE%\..\app.py"</arguments>
+  <workingdirectory>%BASE%\..</workingdirectory>
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <onfailure action="restart" delay="60 sec" />
+  <stoptimeout>30 sec</stoptimeout>
+  <logpath>%BASE%\..\data</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>2048</sizeThreshold>
+    <keepFiles>3</keepFiles>
+  </log>
+</service>
