@@ -6,6 +6,14 @@
 
 仓库：https://github.com/winxml/jiankong （公开）。源码和发布包均不包含本机数据库、管理员密码、SMTP 配置或短信密钥。
 
+目标电脑需满足：
+
+- Windows x64，建议 Windows 10/11 或 Windows Server 2016 及以上。
+- 能访问 GitHub 并下载发布附件。
+- 有管理员权限，首次安装时 8866 端口未被占用。
+
+安装完成会打开管理页面，再自行设置密码、添加网站和填写通知配置。
+
 1. 从 [最新发布](https://github.com/winxml/jiankong/releases/latest) 下载 `deploy.cmd`，无需登录 GitHub。
 2. 将 `deploy.cmd` 放到专用安装文件夹（例如 `D:\SiteMonitor`），双击运行，脚本自动下载部署程序，同意 Windows 管理员授权。
 3. 自动匿名下载最新发布包、验证 SHA-256、解压、检查运行环境，并安装开机计划任务。
