@@ -1,8 +1,10 @@
-param([string]$InstallDir = "$env:ProgramData\SiteMonitor", [switch]$NoBrowser, [switch]$DownloadOnly)
+param([string]$InstallDir = $PSScriptRoot, [switch]$NoBrowser, [switch]$DownloadOnly)
 $ErrorActionPreference = 'Stop'
 $repo = 'winxml/jiankong'
 $taskName = 'SiteMonitor-8866'
 try {
+    $InstallDir = [IO.Path]::GetFullPath($InstallDir)
+    if ($InstallDir.TrimEnd('\') -eq [IO.Path]::GetPathRoot($InstallDir).TrimEnd('\')) { throw 'Use a dedicated installation folder, not a drive root.' }
     if (-not [Environment]::Is64BitOperatingSystem -or $env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { throw 'Windows x64 is required.' }
     $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     if (-not $admin -and -not $DownloadOnly) {
@@ -30,9 +32,11 @@ try {
     & (Join-Path $source 'runtime\python.exe') -c 'import flask, waitress, requests, ssl, sqlite3, app'
     if ($LASTEXITCODE -ne 0) { throw 'Downloaded runtime validation failed.' }
     if ($DownloadOnly) { Write-Host "Verified release $tag at $source"; exit 0 }
-    $InstallDir = [IO.Path]::GetFullPath($InstallDir)
     $marker = Join-Path $InstallDir '.sitemonitor-install'
-    if ((Test-Path -LiteralPath $InstallDir) -and (Get-ChildItem -LiteralPath $InstallDir -Force) -and -not (Test-Path -LiteralPath $marker)) { throw 'Target directory is not managed by this installer. Choose an empty directory.' }
+    if ((Test-Path -LiteralPath $InstallDir) -and -not (Test-Path -LiteralPath $marker)) {
+        $unrelated = @(Get-ChildItem -LiteralPath $InstallDir -Force | Where-Object { $_.PSIsContainer -or $_.Name -notin @('deploy.cmd', 'deploy.ps1') })
+        if ($unrelated.Count) { throw 'Use a dedicated folder containing only deploy.cmd and optionally deploy.ps1, or an existing managed installation.' }
+    }
     $old = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
     if ($old -and ($old.Actions.Execute -ne (Join-Path $InstallDir 'runtime\python.exe'))) { throw 'An existing monitor task belongs to another directory. No changes made.' }
     $listener = Get-NetTCPConnection -LocalPort 8866 -State Listen -ErrorAction SilentlyContinue

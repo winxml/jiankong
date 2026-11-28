@@ -7,13 +7,15 @@
 仓库：https://github.com/winxml/jiankong （公开）。源码和发布包均不包含本机数据库、管理员密码、SMTP 配置或短信密钥。
 
 1. 从 [最新发布](https://github.com/winxml/jiankong/releases/latest) 下载 `deploy.cmd`，无需登录 GitHub。
-2. 双击 `deploy.cmd`，脚本自动下载部署程序，同意 Windows 管理员授权。
+2. 将 `deploy.cmd` 放到专用安装文件夹（例如 `D:\SiteMonitor`），双击运行，脚本自动下载部署程序，同意 Windows 管理员授权。
 3. 自动匿名下载最新发布包、验证 SHA-256、解压、检查运行环境，并安装开机计划任务。
-4. 默认安装到 `C:\ProgramData\SiteMonitor`，自动打开 `http://127.0.0.1:8866`，设置本机管理员密码，再填写自己的 SMTP / 短信配置并添加监控任务。
+4. 默认安装到 `deploy.cmd` 所在文件夹（不受终端当前目录或管理员提权影响），自动打开 `http://127.0.0.1:8866`，设置本机管理员密码，再填写自己的 SMTP / 短信配置并添加监控任务。
 
 无需 GitHub 账号，无需预装 Python、Git、GitHub CLI 或数据库。首次联网需要可访问 GitHub；下载包内包含 Python 和第三方依赖。支持 Windows x64，推荐 Windows 10/11 或 Windows Server 2016 及以上；旧系统需自行验证运行库兼容性。部署过程不使用访问令牌。
 
 再次运行相同脚本会下载最新发布版本，停止本安装器管理的服务，备份旧程序和 data 到安装目录的 backups 子目录，保留 data 后升级并重启。不会覆盖其他目录的计划任务或占用 8866 端口的现有服务。安装失败时保留备份并输出路径；可停止任务、用备份恢复原安装目录后运行 install.cmd。备份仅保存在本机，含敏感配置，请勿上传。
+
+指定其他安装目录：在终端执行 `deploy.cmd "E:\Apps\SiteMonitor"`（路径含空格时也支持）。首次安装的目标文件夹应为空或仅含 deploy.cmd / deploy.ps1，避免改动其他文件；不要直接放在磁盘根目录或有其他文件的下载文件夹中运行。
 
 高级用法：`powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy.ps1 -InstallDir D:\SiteMonitor -NoBrowser`。验证下载但不安装：追加 `-DownloadOnly`。
 
