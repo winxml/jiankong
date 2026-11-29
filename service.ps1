@@ -36,6 +36,7 @@ try {
         if (-not $existing -and -not $task -and (Get-NetTCPConnection -LocalPort 8866 -State Listen -ErrorAction SilentlyContinue)) { throw 'Port 8866 is occupied. Stop the manually running monitor before installing the service.' }
         & icacls.exe $root /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Unable to secure installation folder.' }
+        Write-Host '  [Service] Applying file permissions; large backups may take longer...'
         Get-ChildItem -LiteralPath $root -Force | ForEach-Object {
             & icacls.exe $_.FullName /reset /T /C | Out-Null
             if ($LASTEXITCODE -ne 0) { throw 'Unable to secure installation files.' }
@@ -50,11 +51,13 @@ try {
             if (Get-NetTCPConnection -LocalPort 8866 -State Listen -ErrorAction SilentlyContinue) { throw 'Port 8866 did not become available.' }
         }
         New-Item -ItemType Directory -Path (Join-Path $root 'data') -Force | Out-Null
+        Write-Host '  [Service] Registering Windows service and automatic startup...'
         if (-not $existing) { Invoke-Wrapper 'install' }
         & sc.exe config $name start= delayed-auto | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Unable to configure automatic startup.' }
     }
     if ((Get-Service $name).Status -ne 'Running') { Invoke-Wrapper 'start' }
+    Write-Host '  [Service] Waiting for HTTP health check (up to 30 attempts)...'
     $ready = $false
     for ($i=0; $i -lt 30; $i++) {
         try {
