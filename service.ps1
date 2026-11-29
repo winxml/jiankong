@@ -41,7 +41,6 @@ try {
             if ($LASTEXITCODE -ne 0) { throw 'Unable to secure installation files.' }
         }
         if ($task -and $task.State -ne 'Disabled') {
-            $restoreTask = $task.State -ne 'Disabled'
             Disable-ScheduledTask -TaskName $name | Out-Null
             Stop-ScheduledTask -TaskName $name
             for ($i=0; $i -lt 30; $i++) {
@@ -65,15 +64,9 @@ try {
         Start-Sleep -Seconds 1
     }
     if (-not $ready) { throw 'Service health check failed. Check data logs.' }
-    $restoreTask = $false
+    if ($Action -eq 'install' -and $task) { Unregister-ScheduledTask -TaskName $name -Confirm:$false }
     Write-Host 'Service is running. Automatic delayed startup is enabled; sign-in is not required.' -ForegroundColor Green
     if (-not $NoBrowser) { Start-Process 'http://127.0.0.1:8866' }
 } catch {
-    if ($restoreTask) {
-        Stop-Service -Name $name -ErrorAction SilentlyContinue
-        Set-Service -Name $name -StartupType Disabled -ErrorAction SilentlyContinue
-        Enable-ScheduledTask -TaskName $name | Out-Null
-        Start-ScheduledTask -TaskName $name
-    }
     throw
 }

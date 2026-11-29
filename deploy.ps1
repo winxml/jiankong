@@ -67,11 +67,9 @@ try {
     }
     Get-ChildItem -LiteralPath $source -Force | Copy-Item -Destination $InstallDir -Recurse -Force
     Set-Content -LiteralPath $marker -Value $tag -Encoding ASCII
-    if ($service) {
-        & (Join-Path $InstallDir 'service.ps1') -Action install -NoBrowser:$NoBrowser
-    } else {
-        & (Join-Path $InstallDir 'install.ps1') -TaskName $taskName -NoBrowser:$NoBrowser
-    }
+    & (Join-Path $InstallDir 'install.ps1') -NoBrowser:$NoBrowser
+    $legacyScript = Join-Path $InstallDir 'uninstall-task.cmd'
+    if (Test-Path -LiteralPath $legacyScript) { Remove-Item -LiteralPath $legacyScript }
     Write-Host "Deployment complete: $tag -> $InstallDir" -ForegroundColor Green
 } catch {
     Write-Host $_.Exception.Message -ForegroundColor Red

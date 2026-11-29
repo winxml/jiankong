@@ -27,7 +27,7 @@ if not wrapper.exists():
 if hashlib.sha256(wrapper.read_bytes()).hexdigest() != '05b82d46ad331cc16bdc00de5c6332c1ef818df8ceefcd49c726553209b3a0da':
     raise RuntimeError('WinSW checksum mismatch')
 output = ROOT / 'dist' / 'SiteMonitor-Windows-x64.zip'
-included = ['app.py','assertions.py','monitor.py','storage.py','reporting.py','sms.py','requirements.txt','requirements-lock.txt','README.md','install.cmd','start.cmd','stop.cmd','uninstall-task.cmd','install.ps1','install-service.cmd','uninstall-service.cmd','service.ps1','service','templates','static','runtime','vendor']
+included = ['app.py','assertions.py','monitor.py','storage.py','reporting.py','sms.py','requirements.txt','requirements-lock.txt','README.md','install.cmd','start.cmd','stop.cmd','install.ps1','install-service.cmd','uninstall-service.cmd','service.ps1','service','templates','static','runtime','vendor']
 with zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED) as z:
     for name in included:
         path = ROOT/name
